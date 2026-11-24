@@ -145,7 +145,51 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 
 <link rel="canonical" href="https://southbayjunkremoval.net/">
-<style>.pjr-field select{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;background:white;font:inherit}.pjr-field .pjr-checks{display:flex;flex-direction:column;gap:8px;}.pjr-field .pjr-checks label{font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;display:flex;gap:8px;align-items:center;}.pjr-field .pjr-checks input{width:auto;padding:0;}</style></head>
+<style>.pjr-field select{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;background:white;font:inherit}.pjr-field .pjr-checks{display:flex;flex-direction:column;gap:8px;}.pjr-field .pjr-checks label{font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;display:flex;gap:8px;align-items:center;}.pjr-field .pjr-checks input{width:auto;padding:0;}</style><script>
+/* Ad attribution capture: stores click IDs and UTM parameters for up to 90 days (first-party, this browser only). */
+(function () {
+  var KEY = 'sbjr_attribution', MAX_AGE = 90 * 24 * 60 * 60 * 1000;
+  var IDS = ['gclid', 'gbraid', 'wbraid'];
+  var UTMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  function clean(name, value) {
+    if (!value) { return ''; }
+    value = String(value).replace(/[\u0000-\u001f\u007f<>"']/g, '').trim().slice(0, 200);
+    if (IDS.indexOf(name) !== -1 && !/^[A-Za-z0-9_-]{10,200}$/.test(value)) { return ''; }
+    return value;
+  }
+  function read() {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+      if (saved && saved.t && (Date.now() - saved.t) < MAX_AGE && saved.v) { return saved.v; }
+      window.localStorage.removeItem(KEY);
+    } catch (e) {}
+    return {};
+  }
+  function write(values) {
+    try { window.localStorage.setItem(KEY, JSON.stringify({t: Date.now(), v: values})); } catch (e) {}
+  }
+  var current = {}, found = false;
+  try {
+    var params = new URLSearchParams(window.location.search);
+    IDS.concat(UTMS).forEach(function (name) {
+      var v = clean(name, params.get(name));
+      if (v) { current[name] = v; found = true; }
+    });
+  } catch (e) {}
+  var values = read();
+  if (found) { values = current; write(values); }
+  window.sbjrAttribution = {
+    fill: function (form) {
+      if (!form) { return; }
+      IDS.concat(UTMS).forEach(function (name) {
+        var field = form.querySelector('input[type="hidden"][name="' + name + '"]');
+        if (field) { field.value = values[name] || ''; }
+      });
+    }
+  };
+})();
+</script>
+</head>
 <body class="pjr-page"><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5K66ZHMP" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <!-- paige-section:header:start -->
@@ -1187,6 +1231,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <label for="contact-preference">Contact preference</label>
         <select id="contact-preference" name="contactPreference"><option value="">Select (optional)</option><option value="Either works">Either works</option><option value="Call">Call</option><option value="Text">Text</option><option value="Email">Email</option></select>
       </div>
+      <input type="hidden" name="gclid" value="" />
+      <input type="hidden" name="gbraid" value="" />
+      <input type="hidden" name="wbraid" value="" />
+      <input type="hidden" name="utm_source" value="" />
+      <input type="hidden" name="utm_medium" value="" />
+      <input type="hidden" name="utm_campaign" value="" />
+      <input type="hidden" name="utm_term" value="" />
+      <input type="hidden" name="utm_content" value="" />
       <button type="submit" class="pjr-btn pjr-btn-primary">Send My Request</button>
       <p class="pjr-form-status" data-form-status role="status" aria-live="polite"></p>
     </form>
@@ -1199,6 +1251,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   var statusEl = form.querySelector('[data-form-status]');
   var submitBtn = form.querySelector('button[type="submit"]');
   var endpoint = "https://formsubmit.co/ajax/junksbremoval@gmail.com";
+  var attributionFields = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  if (window.sbjrAttribution) { window.sbjrAttribution.fill(form); }
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     var payload = {
@@ -1234,6 +1288,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     if (floorVal) { payload.Floor = floorVal; }
     if (notesVal) { payload.Notes = notesVal; }
     if (contactVal) { payload.Contact_preference = contactVal; }
+    attributionFields.forEach(function (name) {
+      var field = form.elements[name];
+      if (field && field.value) { payload[name] = field.value; }
+    });
     if (statusEl) { statusEl.textContent = "Sending..."; statusEl.className = "pjr-form-status"; }
     if (submitBtn) { submitBtn.disabled = true; }
     fetch(endpoint, {
@@ -1248,6 +1306,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({event: 'form_success'});
       form.reset();
+      if (window.sbjrAttribution) { window.sbjrAttribution.fill(form); }
       if (statusEl) { statusEl.textContent = "Thank you! Your request has been received."; statusEl.className = "pjr-form-status is-ok"; }
     }).catch(function () {
       if (statusEl) { statusEl.textContent = "Something went wrong. Please try again."; statusEl.className = "pjr-form-status is-error"; }
