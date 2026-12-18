@@ -178,13 +178,28 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   } catch (e) {}
   var values = read();
   if (found) { values = current; write(values); }
+  function sourceLabel() {
+    var medium = String(values.utm_medium || '').toLowerCase();
+    if (values.gclid || values.gbraid || values.wbraid || medium === 'cpc' || medium === 'ppc' || medium === 'paid_search' || medium === 'paidsearch') { return 'Google Ads'; }
+    if (values.utm_source) { return values.utm_medium ? values.utm_source + ' / ' + values.utm_medium : values.utm_source; }
+    try {
+      if (document.referrer) {
+        var host = new URL(document.referrer).hostname.replace(/^www\./, '');
+        if (host && host !== window.location.hostname.replace(/^www\./, '')) { return host; }
+      }
+    } catch (e) {}
+    return 'Website (direct/organic)';
+  }
   window.sbjrAttribution = {
+    sourceLabel: sourceLabel,
     fill: function (form) {
       if (!form) { return; }
       IDS.concat(UTMS).forEach(function (name) {
         var field = form.querySelector('input[type="hidden"][name="' + name + '"]');
         if (field) { field.value = values[name] || ''; }
       });
+      var sourceField = form.querySelector('input[type="hidden"][name="Source"]');
+      if (sourceField) { sourceField.value = sourceLabel(); }
     }
   };
 })();
@@ -1239,6 +1254,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       <input type="hidden" name="utm_campaign" value="" />
       <input type="hidden" name="utm_term" value="" />
       <input type="hidden" name="utm_content" value="" />
+      <input type="hidden" name="Source" value="Website (direct/organic)" />
       <button type="submit" class="pjr-btn pjr-btn-primary">Send My Request</button>
       <p class="pjr-form-status" data-form-status role="status" aria-live="polite"></p>
     </form>
@@ -1292,6 +1308,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       var field = form.elements[name];
       if (field && field.value) { payload[name] = field.value; }
     });
+    payload.Source = (window.sbjrAttribution && window.sbjrAttribution.sourceLabel) ? window.sbjrAttribution.sourceLabel() : "Website (direct/organic)";
+    payload.Quote_summary += "\nSource: " + payload.Source;
     if (statusEl) { statusEl.textContent = "Sending..."; statusEl.className = "pjr-form-status"; }
     if (submitBtn) { submitBtn.disabled = true; }
     fetch(endpoint, {
